@@ -1,0 +1,137 @@
+{
+  "id": "voice-macros",
+  "name": "Голосовые макросы и цепочки",
+  "version": "1.0.0",
+  "description": "Универсальный движок голосовых макросов и цепочек для YaJarvis: озвучивание текста, HTTP-запросы, вызовы других плагинов, OpenAI-совместимый API, отправка в Telegram напрямую или через tg-sender, паузы и условные проверки is / is_contains.",
+  "author": "zadik47-code",
+  "homepage": "https://github.com/zadik47-code/yajarvis-voice-macros",
+  "kind": "lua",
+  "main": "main.lua",
+  "api": 1,
+  "min_core": "0.11.2",
+  "category": "productivity",
+  "icon": "bolt",
+  "provides": ["commands", "tools"],
+  "permissions": ["commands", "tools", "say", "network", "plugins", "storage", "timers"],
+  "network_allow": [
+    "api.telegram.org",
+    "cheaptoken.ru",
+    "*.cheaptoken.ru",
+    "api.openai.com",
+    "api.deepseek.com"
+  ],
+  "settings": [
+    {
+      "key": "enabled_global",
+      "label": "Включить движок макросов",
+      "type": "bool",
+      "default": true,
+      "hint": "Главный рубильник плагина. Если выключен — ни одна цепочка не запустится."
+    },
+    {
+      "key": "notify_tg_on_run",
+      "label": "Отправлять отчёт о запуске в Telegram",
+      "type": "bool",
+      "default": false,
+      "hint": "Если включено — после выполнения любого макроса краткий лог шагов уйдёт в Telegram (через tg-sender или напрямую по токену ниже)."
+    },
+    {
+      "key": "macro_morning",
+      "label": "Цепочка: Доброе утро",
+      "type": "bool",
+      "default": true,
+      "hint": "Пример цепочки: озвучивает приветствие и отправляет сводку в Telegram. Запуск: «запусти макрос доброе утро»."
+    },
+    {
+      "key": "macro_netcheck",
+      "label": "Цепочка: Проверка сети и API",
+      "type": "bool",
+      "default": true,
+      "hint": "Проверяет доступность указанного URL через fetch, сверяет условие и присылает статус в Telegram."
+    },
+    {
+      "key": "macro_quick_note",
+      "label": "Цепочка: Быстрая заметка в Telegram",
+      "type": "bool",
+      "default": true,
+      "hint": "Принимает текст голосом, форматирует и отправляет в ваш чат Telegram."
+    },
+    {
+      "key": "macro_night",
+      "label": "Цепочка: Спокойной ночи",
+      "type": "bool",
+      "default": true,
+      "hint": "Пример вечернего сценария: отправляет сообщение в Telegram и желает доброй ночи."
+    },
+    {
+      "key": "tg_use_direct",
+      "label": "Telegram: отправлять напрямую (без tg-sender)",
+      "type": "bool",
+      "default": false,
+      "hint": "Если выключено — плагин вызывает установленный tg-sender, а при его ошибке пробует прямую отправку по токену ниже. Если включено — всегда шлёт напрямую через Telegram Bot API по токену и Chat ID ниже."
+    },
+    {
+      "key": "tg_bot_token",
+      "label": "Telegram: Bot Token",
+      "type": "password",
+      "default": "",
+      "hint": "Как получить: найдите @BotFather в Telegram -> отправьте /newbot -> скопируйте токен вида 123456789:AAH... Нужен только для прямой отправки."
+    },
+    {
+      "key": "tg_chat_id",
+      "label": "Telegram: Chat ID",
+      "type": "text",
+      "default": "",
+      "hint": "Как получить: напишите вашему боту /start, затем узнайте свой ID через @userinfobot (например, 123456789). Нужен только для прямой отправки."
+    },
+    {
+      "key": "api_base_url",
+      "label": "API: Base URL (OpenAI-совместимый)",
+      "type": "text",
+      "default": "https://cheaptoken.ru/v1",
+      "hint": "Базовый адрес API для шагов типа api внутри макросов (без /chat/completions на конце). Хост должен входить в network_allow плагина: cheaptoken.ru, *.cheaptoken.ru, api.openai.com, api.deepseek.com."
+    },
+    {
+      "key": "api_key",
+      "label": "API: Ключ авторизации",
+      "type": "password",
+      "default": "",
+      "hint": "Ключ от вашего API-провайдера (например, sk-ct-...). Используется в шаге type: api как заголовок Authorization: Bearer <ключ>."
+    },
+    {
+      "key": "api_model",
+      "label": "API: Модель по умолчанию",
+      "type": "text",
+      "default": "deepseek-chat",
+      "hint": "Имя модели для шагов обработки текста внутри макроса. Оставьте пустым, если модель не требуется."
+    },
+    {
+      "key": "netcheck_url",
+      "label": "URL для проверки сети",
+      "type": "text",
+      "default": "https://cheaptoken.ru/v1/models",
+      "hint": "Адрес, который дёргает цепочка «Проверка сети и API». Подставляется как переменная {{netcheck_url}}. Хост должен входить в network_allow плагина."
+    },
+    {
+      "key": "is_enabled",
+      "label": "IS (Условия): включить проверки шагов",
+      "type": "bool",
+      "default": true,
+      "hint": "В любом шаге макроса можно добавить поле \"is\": \"HTTP 200 (...)\" или \"is_contains\": \"200\". Если результат прошлого шага ({{last}}) не соответствует условию, шаг пропускается или цепочка останавливается."
+    },
+    {
+      "key": "is_strict_stop",
+      "label": "IS (Условия): останавливать всю цепочку при несовпадении",
+      "type": "bool",
+      "default": false,
+      "hint": "Если включено — при провале проверки is / is_contains вся оставшаяся цепочка макроса останавливается. Если выключено — пропускается только один шаг."
+    },
+    {
+      "key": "custom_macros_help",
+      "label": "Справка: как делать свои цепочки",
+      "type": "text",
+      "default": "Макросы хранятся в jarvis.store. Типы шагов: say, fetch, api, plugin, tg, delay. Условия: is, is_contains.",
+      "hint": "Типы шагов: say (озвучить text), fetch (HTTP-запрос на url), api (запрос в ваш API с prompt), plugin (вызвать plugin и tool с args), tg (отправить text в Telegram), delay (пауза в секундах через jarvis.timers). Переменные: {{last}}, {{input}}, {{netcheck_url}}. Условия: \"is\": \"точное значение\", \"is_contains\": \"подстрока\"."
+    }
+  ]
+}
